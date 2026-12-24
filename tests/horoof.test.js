@@ -32,6 +32,50 @@ test('no repeated words or pictures, and every picture exists', () => {
   for (const x of WORDS) assert.ok(fs.existsSync(path.join(ROOT, 'assets/img', x.img + '.svg')), x.img);
 });
 
+test('every word has its sound file, and no sound file is left over', () => {
+  const dir = path.join(ROOT, 'assets/audio');
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.mp3'));
+  assert.deepEqual(files.sort(), WORDS.map((x) => x.img + '.mp3').sort());
+  let total = 0;
+  for (const f of files) {
+    const b = fs.readFileSync(path.join(dir, f));
+    total += b.length;
+    assert.ok(b.length > 2500 && b.length < 25000, `${f}: ${b.length} bytes`);
+    assert.ok((b[0] === 0xff && (b[1] & 0xe0) === 0xe0) || b.toString('latin1', 0, 3) === 'ID3', `${f} is mp3`);
+  }
+  assert.ok(total < 2000000, `sounds are ${total} bytes together`);
+});
+
+/* قائمة ثابتة مكتوبة بالإيد: لو كلمة أو حركة أو صورة اتغيرت بالغلط الاختبار يقع */
+test('known words keep their first vowel and picture', () => {
+  const known = [
+    ['أَسَد', F, 'lion'], ['أُذُن', D, 'ear'], ['إِبْرَة', K, 'needle'], ['بَيْت', F, 'house'], ['بُومَة', D, 'owl'],
+    ['بِطِّيخ', K, 'watermelon'], ['تُفَّاحَة', D, 'apple'], ['ثَعْلَب', F, 'fox'], ['جَمَل', F, 'camel'], ['جُبْن', D, 'cheese'],
+    ['جِسْر', K, 'bridge'], ['حِصَان', K, 'horse'], ['خُبْز', D, 'bread'], ['دُبّ', D, 'bear'], ['ذِئْب', K, 'wolf'],
+    ['رُمَّان', D, 'pomegranate'], ['زَرَافَة', F, 'giraffe'], ['سَمَكَة', F, 'fish'], ['شَمْس', F, 'sun'], ['صُنْدُوق', D, 'box'],
+    ['ضِفْدَع', K, 'frog'], ['طِفْل', K, 'baby'], ['ظَرْف', F, 'envelope'], ['عِنَب', K, 'grapes'], ['غُرَاب', D, 'crow'],
+    ['فِيل', K, 'elephant'], ['قُفْل', D, 'lock'], ['قِطَّة', K, 'cat'], ['كَلْب', F, 'dog'], ['لِسَان', K, 'tongue'],
+    ['مِفْتَاح', K, 'key'], ['نَحْلَة', F, 'bee'], ['نَخْلَة', F, 'palm'], ['هِلَال', K, 'crescent'], ['وَرْدَة', F, 'rose'], ['يَد', F, 'hand']
+  ];
+  for (const [w, v, img] of known) {
+    const e = H.BANK.find((x) => x.w === w.normalize('NFC'));
+    assert.ok(e, `${w} is in the bank`);
+    assert.equal(e.img, img, w);
+    assert.equal(e.haraka, v, w);
+  }
+});
+
+test('look-alike pictures and other names of a picture are declared', () => {
+  const by = (img) => H.BANK.find((e) => e.img === img);
+  for (const [a, b] of [['gift', 'box'], ['tomato', 'apple'], ['apple', 'pomegranate'], ['window', 'picture'], ['sun', 'shadow'],
+    ['sun', 'pyramid'], ['pyramid', 'triangle'], ['shadow', 'boy'], ['egg', 'nest'], ['arrow', 'nail'], ['parrot', 'bird']]) {
+    assert.ok(H.similar(by(a), by(b)), `${a}/${b}`);
+  }
+  for (const [img, l] of [['bottle', 'أ'], ['tongue', 'ب'], ['dragon', 'د'], ['needle', 'خ'], ['scarf', 'س']]) {
+    assert.ok(by(img).alt.includes(l), `${img} ${l}`);
+  }
+});
+
 test('vowelling is complete and consistent', () => {
   for (const { w } of WORDS) {
     assert.match(w, /^[\u0621-\u063A\u0641-\u0652]+$/, w);
@@ -67,7 +111,7 @@ function check(q, sel) {
     assert.equal(q.options.length, q.letter === 'أ' ? 2 : 3);
     assert.ok(!/[\u064B-\u0652]/.test(q.prompt[1]), 'first letter is bare ' + tag);
     assert.ok(!/إ/.test(q.prompt + texts.join('')), 'hamza seat gives it away ' + tag);
-    assert.ok(q.word.startsWith(q.options.find((o) => o.ok).text));
+    assert.ok(q.word.startsWith(q.options.find((o) => o.ok).text.replace('ـ', '')));
   }
   if (q.type === 'first' || q.type === 'missing') {
     assert.equal(q.options.length, 3);
@@ -86,13 +130,15 @@ function check(q, sel) {
     assert.equal(H.letterOf(e.units[q.index].ch), q.letter);
     // الوصلات حوالين الفراغ هي نفس وصلات الشكل الصح
     const right = q.forms.find((f) => f.ok).text;
-    assert.equal(right.startsWith('ـ'), q.gap.before.endsWith('\u200D'));
-    assert.equal(right.endsWith('ـ'), q.gap.after.startsWith('\u200D'));
+    assert.equal(right.startsWith('ـ'), q.gap.before.endsWith('\u0640'));
+    assert.equal(right.endsWith('ـ'), q.gap.after.startsWith('\u0640'));
     const m = e.units[q.index].marks;
-    assert.equal((q.gap.before + q.ch + m + q.gap.after).replace(/\u200D/g, ''), q.word);
+    assert.equal((q.gap.before + q.ch + m + q.gap.after).replace(/\u0640/g, ''), q.word);
   }
   if (q.type === 'read') {
     assert.equal(q.options.length, 3);
+    assert.equal(q.options.find((o) => o.ok).img, q.img, 'the right picture ' + tag);
+    assert.equal(WORDS.find((x) => x.w === q.word).img, q.img);
     const es = q.options.map((o) => H.BANK.find((b) => b.img === o.img));
     es.forEach((a, i) => es.slice(i + 1).forEach((b) => assert.ok(!H.similar(a, b), 'similar pictures ' + tag)));
   }
@@ -100,9 +146,18 @@ function check(q, sel) {
     const n = 'ادذرزو'.includes(q.ch) ? 2 : 3;
     assert.equal(q.slots.length, n);
     assert.equal(q.options.length, n);
-    for (const s of q.slots) assert.equal(q.options.filter((o) => o.form === s.form).length, 1);
+    // الشكل الصح مكتوب هنا من غير ما نسأل الكود نفسه
+    const want = n === 2 ? { start: q.ch, end: 'ـ' + q.ch } : { start: q.ch + 'ـ', middle: 'ـ' + q.ch + 'ـ', end: 'ـ' + q.ch };
+    assert.deepEqual(q.slots.map((s) => s.pos), Object.keys(want));
+    for (const s of q.slots) {
+      const o = q.options.filter((x) => x.form === s.form);
+      assert.equal(o.length, 1);
+      assert.equal(o[0].text, want[s.pos], tag);
+      assert.equal(s.text, want[s.pos], tag);
+    }
   }
   if (q.type === 'order') {
+    assert.equal(q.answer.join(''), q.word.replace(/[\u064B-\u0652]/g, ''), 'letters in word order ' + tag);
     assert.ok(q.answer.length === 3 || q.answer.length === 4, tag);
     assert.deepEqual([...texts].sort(), [...q.answer].sort());
     assert.notEqual(texts.join(''), q.answer.join(''));
@@ -118,7 +173,7 @@ for (const type of H.TYPES) {
       const seen = new Set();
       for (let r = 0; r < 60; r++) {
         const round = H.makeRound([type], [L], 10, rng);
-        assert.equal(round.length, 10);
+        assert.equal(round.length, type === 'forms' ? 3 : 10);
         round.forEach((q, k) => {
           check(q, [L]);
           seen.add(q.word);
@@ -161,6 +216,14 @@ test('letter forms in known words', () => {
 test('nothing to ask without letters or exercises', () => {
   assert.deepEqual(H.makeRound(H.TYPES, [], 10), []);
   assert.deepEqual(H.makeRound([], ['ب'], 10), []);
+});
+
+test('all page files carry the same version, so old copies are not reused', () => {
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const v = [...html.matchAll(/(?:src|href)="(?:style\.css|words\.js|exercises\.js|app\.js)\?v=(\d+)"/g)].map((m) => m[1]);
+  assert.equal(v.length, 4);
+  assert.equal(new Set(v).size, 1);
+  assert.ok(fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8').includes(`VERSION = '${v[0]}'`));
 });
 
 test('site files use relative local URLs only', () => {

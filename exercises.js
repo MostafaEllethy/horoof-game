@@ -9,7 +9,7 @@
   var FATHA = '\u064E', DAMMA = '\u064F', KASRA = '\u0650';
   var HARAKAT = [FATHA, DAMMA, KASRA];
   var MARK = /[\u064B-\u0652]/;
-  var ZWJ = '\u200D', TATWEEL = '\u0640';
+  var TATWEEL = '\u0640'; // WebKit بيتجاهل ZWJ في أول النص، والشرطة شغالة في الكل
   // حروف ما بتوصلش باللي بعدها
   var NO_JOIN_NEXT = 'اأإآدذرزوؤةىء';
   // حروف نطقها قريب عند الأطفال: ما بتظهرش كاختيار غلط لبعض
@@ -52,15 +52,15 @@
   function gap(units, i) {
     var f = formAt(units, i);
     var before = join(units.slice(0, i)), after = join(units.slice(i + 1));
-    if (f === 'medial' || f === 'final') before += ZWJ;
-    if (f === 'medial' || f === 'initial') after = ZWJ + after;
+    if (f === 'medial' || f === 'final') before += TATWEEL;
+    if (f === 'medial' || f === 'initial') after = TATWEEL + after;
     return { before: before, after: after };
   }
 
   var BANK = WORDS.map(function (x, id) {
     var units = split(x.w);
     var haraka = units[0].marks.split('').filter(function (m) { return HARAKAT.indexOf(m) >= 0; })[0];
-    return { id: id, w: x.w, img: x.img, group: x.group, alt: x.alt.split('').map(letterOf),
+    return { id: id, w: x.w, img: x.img, groups: x.group.split(' ').filter(Boolean), alt: x.alt.split('').map(letterOf),
       units: units, letter: letterOf(units[0].ch), haraka: haraka };
   });
 
@@ -109,7 +109,9 @@
     return mine.concat(rest).slice(0, 2);
   }
 
-  function similar(a, b) { return a.img === b.img || (a.group && a.group === b.group); }
+  function similar(a, b) {
+    return a.img === b.img || a.groups.some(function (g) { return b.groups.indexOf(g) >= 0; });
+  }
 
   function wrongWords(e, selected, rng) {
     var all = shuffle(BANK, rng), out = [];
@@ -138,6 +140,9 @@
     return h ? { w: h.w, img: h.img } : null;
   }
 
+  /* الحروف دي ديلها تحت السطر بيلخبط الكسرة: بنكتبها زي أول الكلمة (حِـ) */
+  function withHaraka(ch, h) { return ch + h + ('جحخعغي'.indexOf(ch) >= 0 ? TATWEEL : ''); }
+
   function build(type, L, cand, selected, rng) {
     var e = cand.e, q = { type: type, letter: L };
     if (e) { q.word = e.w; q.img = e.img; q.id = e.id; }
@@ -145,7 +150,7 @@
       q.prompt = e.units[0].ch + e.w.slice(e.units[0].ch.length + e.units[0].marks.length);
       var hs = L === ALIF ? [FATHA, DAMMA] : HARAKAT;
       q.options = shuffle(hs, rng).map(function (h) {
-        return { text: e.units[0].ch + h, ok: h === e.haraka };
+        return { text: withHaraka(e.units[0].ch, h), ok: h === e.haraka };
       });
     } else if (type === 'first' || type === 'missing') {
       var ch = type === 'first' ? e.units[0].ch : e.units[cand.i].ch;
@@ -190,6 +195,8 @@
     var sel = LETTERS.filter(function (l) { return letters.indexOf(l) >= 0; });
     var ts = TYPES.filter(function (t) { return types.indexOf(t) >= 0; });
     if (!sel.length || !ts.length) return [];
+    // تدريب الأشكال لوحده سؤاله واحد لكل حرف: جولة أقصر بدل ما يتكرر عشر مرات
+    if (ts.length === 1 && ts[0] === 'forms') n = Math.min(n, Math.max(3, sel.length * 2));
     var used = {}, round = [], prev = null;
     function count(k) { return used[k] || 0; }
     function least(items, key) {

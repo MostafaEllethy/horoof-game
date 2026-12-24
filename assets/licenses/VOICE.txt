@@ -1,0 +1,13 @@
+Word recordings in assets/audio/
+
+Synthetic speech made for this project with Piper and the voice "ar_JO-clartts-medium"
+(https://huggingface.co/rhasspy/piper-voices/tree/main/ar/ar_JO/clartts/medium).
+
+The voice was trained on ClArTTS, the Classical Arabic Text-to-Speech Corpus, by
+Ajinkya Kulkarni, Atharva Kulkarni, Sara Abedalmon'em Mohammad Shatnawi and Hanan Aldarmaki
+(https://www.clartts.com/, INTERSPEECH 2023), licensed under
+Creative Commons Attribution 4.0 International (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: single words were synthesised from phonemes written for this project, then trimmed,
+levelled and encoded as MP3. The authors of the corpus and the voice do not endorse this game.

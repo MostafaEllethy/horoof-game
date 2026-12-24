@@ -1,7 +1,7 @@
 /* بنك الكلمات.
    w     الكلمة مشكّلة (من غير حركة على آخر حرف)
    img   اسم الصورة في assets/img
-   group كلمات صورها قريبة من بعض: ما بتظهرش مع بعض في نفس السؤال
+   group كلمات صورها قريبة من بعض: ما بتظهرش مع بعض في نفس السؤال (ممكن أكتر من مجموعة، بينهم مسافة)
    alt   أول حرف من اسم تاني ممكن الطفلة تقوله للصورة: ما بيظهرش كاختيار غلط */
 (function (root) {
   'use strict';
@@ -16,7 +16,7 @@
   add('أَنْف', 'nose', 'face', 'م');
   add('أُذُن', 'ear', 'face', 'و');
   add('أُخْطُبُوط', 'octopus');
-  add('إِبْرَة', 'needle');
+  add('إِبْرَة', 'needle', '', 'خ');
   // ب
   add('بَيْت', 'house');
   add('بَطَّة', 'duck', 'bird', 'و');
@@ -25,11 +25,13 @@
   add('بُرْتُقَال', 'orange', 'orange', 'ي');
   add('بِطِّيخ', 'watermelon');
   add('بِطْرِيق', 'penguin', 'bird');
+  add('بَبَّغَاء', 'parrot', 'bird');
+  add('بَيْضَة', 'egg', 'egg');
   // ت
-  add('تُفَّاحَة', 'apple');
+  add('تُفَّاحَة', 'apple', 'redfruit');
   add('تِمْسَاح', 'crocodile');
   add('تَاج', 'crown');
-  add('تِنِّين', 'dragon');
+  add('تِنِّين', 'dragon', '', 'د');
   // ث
   add('ثَعْلَب', 'fox', 'dog');
   add('ثُعْبَان', 'snake', 'worm', 'ح');
@@ -58,6 +60,7 @@
   add('دُبّ', 'bear');
   add('دِيك', 'rooster', 'bird', 'ف');
   add('دَجَاجَة', 'hen', 'bird', 'ف');
+  add('دَلْو', 'bucket', '', 'ج');
   add('دَرَّاجَة', 'bicycle', '', 'ع');
   add('دُلْفِين', 'dolphin', 'sea', 'س');
   // ذ
@@ -66,15 +69,15 @@
   add('ذُبَابَة', 'fly', 'bug', 'ن');
   add('ذِرَاع', 'arm', 'hand', 'يعإ');
   // ر
-  add('رَجُل', 'man', 'person', 'بأو');
+  add('رَجُل', 'man', 'person', 'بأوع');
   add('رِيشَة', 'feather');
   add('رُوبُوت', 'robot', '', 'إ');
-  add('رُمَّان', 'pomegranate');
+  add('رُمَّان', 'pomegranate', 'redfruit');
   // ز
   add('زَرَافَة', 'giraffe');
   add('زَهْرَة', 'flower', 'flower', 'وع');
   add('زَيْتُون', 'olive');
-  add('زُجَاجَة', 'bottle', '', 'قم');
+  add('زُجَاجَة', 'bottle', '', 'قمأ');
   add('زِرّ', 'button');
   // س
   add('سَمَكَة', 'fish', 'sea');
@@ -83,18 +86,19 @@
   add('سُلَحْفَاة', 'turtle');
   add('سُلَّم', 'ladder');
   add('سِنْجَاب', 'squirrel');
+  add('سَهْم', 'arrow', 'arrow');
   // ش
-  add('شَمْس', 'sun');
+  add('شَمْس', 'sun', 'sun');
   add('شَجَرَة', 'tree', 'tree');
   add('شَمْعَة', 'candle');
-  add('شُبَّاك', 'window', '', 'ن');
+  add('شُبَّاك', 'window', 'frame', 'ن');
   add('شِبْشِب', 'slipper', 'shoe', 'ح');
   // ص
   add('صَارُوخ', 'rocket');
   add('صَابُون', 'soap');
   add('صَبَّار', 'cactus');
-  add('صُنْدُوق', 'box', '', 'كع');
-  add('صُورَة', 'picture', '', 'لب');
+  add('صُنْدُوق', 'box', 'box', 'كع');
+  add('صُورَة', 'picture', 'frame', 'لبم');
   // ض
   add('ضِفْدَع', 'frog');
   add('ضِرْس', 'tooth', '', 'س');
@@ -102,21 +106,21 @@
   add('ضِمَادَة', 'bandage', '', 'لب');
   // ط
   add('طَائِرَة', 'airplane');
-  add('طَمَاطِم', 'tomato', '', 'ق');
+  add('طَمَاطِم', 'tomato', 'redfruit', 'ق');
   add('طَبْلَة', 'drum');
   add('طَاوُوس', 'peacock', 'bird');
   add('طُوب', 'bricks', '', 'حجس');
   add('طِفْل', 'baby', 'person', 'برنو');
   // ظ
   add('ظَرْف', 'envelope', '', 'جر');
-  add('ظُفْر', 'nail', 'hand', 'إص');
-  add('ظِلّ', 'shadow', 'person', 'وخ');
+  add('ظُفْر', 'nail', 'hand arrow', 'إص');
+  add('ظِلّ', 'shadow', 'person sun arrow', 'وخ');
   // ع
   add('عَيْن', 'eye', 'face');
   add('عَنْكَبُوت', 'spider', 'bug');
   add('عَسَل', 'honey');
   add('عُصْفُور', 'bird', 'bird', 'ط');
-  add('عُشّ', 'nest', '', 'ب');
+  add('عُشّ', 'nest', 'egg', 'ب');
   add('عِنَب', 'grapes');
   // غ
   add('غَيْمَة', 'cloud', '', 'س');
@@ -129,7 +133,7 @@
   add('فُلْفُل', 'pepper');
   add('فُسْتَان', 'dress');
   add('فِيل', 'elephant');
-  add('فِنْجَان', 'cup', '', 'قكش');
+  add('فِنْجَان', 'cup', '', 'قكشم');
   // ق
   add('قَمَر', 'moon', 'moon', 'ب');
   add('قَلَم', 'pencil');
@@ -147,11 +151,13 @@
   add('لَيْمُون', 'lemon');
   add('لَحْم', 'meat');
   add('لَمْبَة', 'bulb', '', 'من');
-  add('لِسَان', 'tongue', 'face', 'ف');
+  add('لِسَان', 'tongue', 'face', 'فب');
   // م
   add('مَوْز', 'banana');
   add('مَسْجِد', 'mosque', '', 'ج');
   add('مُثَلَّث', 'triangle', 'triangle');
+  add('مُرَبَّع', 'square');
+  add('مِلْح', 'salt');
   add('مِفْتَاح', 'key');
   add('مِقَصّ', 'scissors');
   add('مِظَلَّة', 'umbrella', '', 'ش');
@@ -161,18 +167,18 @@
   add('نَمِر', 'tiger', 'cat');
   add('نَخْلَة', 'palm', 'tree', 'ش');
   add('نَظَّارَة', 'glasses');
-  add('نُقُود', 'money', '', 'ف');
+  add('نُقُود', 'money', '', 'فد');
   // ه
   add('هِلَال', 'crescent', 'moon', 'ق');
-  add('هَدِيَّة', 'gift');
+  add('هَدِيَّة', 'gift', 'box');
   add('هَاتِف', 'phone', '', 'متج');
-  add('هَرَم', 'pyramid', 'triangle');
+  add('هَرَم', 'pyramid', 'triangle sun');
   // و
   add('وَرْدَة', 'rose', 'flower', 'ز');
   add('وَلَد', 'boy', 'person', 'ط');
   add('وَجْه', 'face', 'person', 'س');
   add('وَرَقَة', 'leaf', '', 'ش');
-  add('وِشَاح', 'scarf', '', 'كشط');
+  add('وِشَاح', 'scarf', '', 'كشطس');
   // ي
   add('يَد', 'hand', 'hand', 'إك');
   add('يَرَقَة', 'caterpillar', 'worm', 'د');

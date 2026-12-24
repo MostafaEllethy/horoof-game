@@ -38,11 +38,18 @@
     i.draggable = false;
     return i;
   }
+  /* لمستين ورا بعض: التانية ما تتحسبش على اختيارات لسه ظاهرة */
+  var openAt = 0;
+  function holdTaps() { openAt = Date.now() + 400; }
+  function tooSoon() { return Date.now() < openAt; }
+  /* WebKit بيزحزح الحرف لو آخر حاجة في النص حركة، والفاصل ده بيمنعها */
+  function vowelled(t) { return /[\u064B-\u0652]$/.test(t) ? t + '\u200C' : t; }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function show(screen, name) {
     app.className = name;
     app.textContent = '';
     app.appendChild(screen);
+    holdTaps();
     window.scrollTo(0, 0);
   }
 
@@ -57,38 +64,41 @@
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* عادي */ }
   }
 
-  /* ---------- الصوت: صوت الجهاز نفسه بس ---------- */
-  var synth = window.speechSynthesis, voice = null;
-  function findVoice() {
-    var ar = (synth.getVoices() || []).filter(function (v) {
-      return /^ar([-_]|$)/i.test(v.lang) && v.localService !== false;
-    });
-    voice = ar.filter(function (v) { return /^ar[-_]EG/i.test(v.lang); })[0] || ar[0] || null;
-    document.documentElement.classList.toggle('has-voice', !!voice);
+  /* ---------- الصوت: ملف mp3 لكل كلمة، بيتحمّل وقت السؤال بس ---------- */
+  var VERSION = '2';
+  var sound = document.createElement('audio');
+  var speakBtn = null;
+  sound.preload = 'auto';
+  function mark(cls) {
+    if (!speakBtn) return;
+    speakBtn.classList.toggle('playing', cls === 'playing');
+    speakBtn.classList.toggle('failed', cls === 'failed');
   }
-  if (synth && window.SpeechSynthesisUtterance) {
-    findVoice();
-    if (synth.addEventListener) synth.addEventListener('voiceschanged', findVoice);
-    else synth.onvoiceschanged = findVoice;
+  sound.addEventListener('playing', function () { mark('playing'); });
+  sound.addEventListener('ended', function () { mark(''); });
+  sound.addEventListener('pause', function () { mark(''); });
+  sound.addEventListener('error', function () { mark('failed'); });
+  function loadWord(name) { sound.src = 'assets/audio/' + name + '.mp3?v=' + VERSION; }
+  function hush() { sound.pause(); }
+  /* لازم تتنادى من جوه اللمسة نفسها عشان iOS يسمح بالصوت */
+  function say() {
+    if (sound.error) sound.load(); // النت كان قاطع: نجرّب تاني
+    try { sound.currentTime = 0; } catch (e) { /* لسه ما اتحمّلش */ }
+    var p = sound.play();
+    if (p && p.catch) {
+      p.catch(function (e) { if (e.name !== 'AbortError') mark('failed'); });
+    }
   }
-  function say(word) {
-    if (!voice || !word) return;
-    var u = new SpeechSynthesisUtterance(word);
-    u.voice = voice;
-    u.lang = voice.lang;
-    u.rate = 0.8;
-    synth.cancel();
-    synth.speak(u);
-  }
-  function speaker(word) {
-    var b = button('speak', picture('ui-speaker'), function () { say(word); });
-    b.setAttribute('aria-label', 'اسمعي الكلمة');
-    return b;
+  function speaker(name) {
+    loadWord(name);
+    speakBtn = button('speak', picture('ui-speaker'), say);
+    speakBtn.setAttribute('aria-label', 'اسمعي الكلمة');
+    return speakBtn;
   }
 
   /* ---------- شاشة الحروف ---------- */
   function home() {
-    if (synth) synth.cancel();
+    hush();
     var start = button('big go', 'يلا نلعب', function () { play(); });
     var note = el('p', 'note');
     note.setAttribute('role', 'status');
@@ -137,26 +147,35 @@
   }
 
   /* ---------- الجولة ---------- */
+  /* زرار الرجوع بتاع الموبايل يرجّع لشاشة الحروف بدل ما يقفل اللعبة */
+  function inRound() { return !!(history.state && history.state.round); }
+  function leave() { if (inRound()) history.back(); else home(); }
+  window.addEventListener('popstate', home);
+
   function play() {
     var round = H.makeRound(state.types, state.letters, ROUND);
     var at = 0;
     if (!round.length) return home();
+    if (!inRound()) history.pushState({ round: true }, '');
     round.forEach(function (q) {
-      (q.type === 'read' ? q.options : [q]).forEach(function (o) { if (o.img) new Image().src = 'assets/img/' + o.img + '.svg'; });
+      (q.type === 'read' ? q.options : q.type === 'forms' ? q.slots.map(function (x) { return x.example || {}; }) : [q])
+        .forEach(function (o) { if (o.img) new Image().src = 'assets/img/' + o.img + '.svg'; });
     });
     (function step() {
       if (at >= round.length) return finish(round.length);
-      question(round[at], at, function () { at++; step(); });
+      question(round[at], at, round.length, function () { at++; step(); });
     })();
   }
 
-  function question(q, at, next) {
+  function question(q, at, total, next) {
+    hush();
+    speakBtn = null;
     var stars = [];
-    for (var i = 0; i < ROUND; i++) stars.push(picture('star', i < at ? 'on' : ''));
+    for (var i = 0; i < total; i++) stars.push(picture('star', i < at ? 'on' : ''));
     var starRow = el('div', 'stars', stars);
     starRow.setAttribute('role', 'img');
-    starRow.setAttribute('aria-label', 'النجوم: ' + at + ' من ' + ROUND);
-    var top = el('header', 'top', [button('small back', 'رجوع', home), starRow]);
+    starRow.setAttribute('aria-label', 'النجوم: ' + at + ' من ' + total);
+    var top = el('header', 'top', [button('small back', 'رجوع', leave), starRow]);
 
     var ask = el('p', 'ask');
     var wordBox = el('div', 'word ar');
@@ -164,7 +183,7 @@
     var area = el('div', 'answers');
     var msg = el('p', 'msg');
     msg.setAttribute('role', 'status');
-    var nextBtn = button('big next', at + 1 < ROUND ? 'يلا نكمل' : 'شوفي نجومك', next);
+    var nextBtn = button('big next', at + 1 < total ? 'يلا نكمل' : 'شوفي نجومك', next);
     nextBtn.hidden = true;
     var foot = el('footer', 'foot', [msg, nextBtn]);
     var misses = 0;
@@ -192,9 +211,9 @@
       stepDone();
       [].forEach.call(area.querySelectorAll('button'), function (b) { b.disabled = true; });
       if (q.word) {
-        setWord(q.word);
+        setWord(vowelled(q.word));
         wordBox.classList.add('pop');
-        say(q.word);
+        say();
       }
       stars[at].className = 'on pop';
       msg.className = 'msg good';
@@ -204,11 +223,13 @@
     }
     /* اختيارات فيها واحد صح */
     function choices(options, cls, done) {
+      holdTaps();
       area.textContent = '';
       area.className = 'answers n' + options.length + (cls ? ' ' + cls : '');
       var rightBtn;
       options.forEach(function (o, n) {
-        var b = button('opt ar', o.img ? picture(o.img) : o.text, function () {
+        var b = button('opt ar', o.img ? picture(o.img) : vowelled(o.text), function () {
+          if (tooSoon()) return;
           if (!o.ok) return wrong(b, function () { return rightBtn; });
           b.classList.add('right');
           done(b);
@@ -221,7 +242,7 @@
 
     var pic = q.img && q.type !== 'read' ? picture(q.img, 'pic') : null;
     if (pic) stage.appendChild(pic);
-    if (q.word) stage.appendChild(speaker(q.word));
+    if (q.word) stage.appendChild(speaker(q.img));
 
     if (q.type === 'vowel') {
       ask.textContent = 'اختاري تشكيل أول حرف';
@@ -233,7 +254,7 @@
       choices(q.options, '', solved);
     } else if (q.type === 'read') {
       ask.textContent = 'اقري الكلمة واختاري صورتها';
-      setWord(q.word);
+      setWord(vowelled(q.word));
       choices(q.options, 'pics', solved);
     } else if (q.type === 'missing') {
       ask.textContent = 'إيه الحرف الناقص؟';
@@ -255,25 +276,27 @@
     function formsQuestion() {
       ask.textContent = 'المسي الشكل المناسب للمكان المنوّر';
       stage.appendChild(el('div', 'hero ar', q.ch));
-      var active = 0, left = q.slots.length, tiles = [];
+      var active = -1, left = q.slots.length, tiles = [];
       var slots = q.slots.map(function (s, i) {
         // الشَرطة بتبيّن الحرف متوصّل من أنهي ناحية
         var box = el('span', 'slot-box ar join-' + s.form, el('i', '', '؟'));
-        var b = button('slot', [el('span', 'slot-name', POS[s.pos]), box, el('span', 'slot-ex ar')], function () { focus(i); });
+        var b = button('slot', [el('span', 'slot-name', POS[s.pos]), box, el('span', 'slot-ex ar')], function () { if (!tooSoon()) focus(i); });
         return { s: s, b: b, box: box, ex: b.lastChild, done: false };
       });
       function focus(i) {
-        if (slots[i].done) return;
+        if (slots[i].done || i === active) return;
         active = i;
-        misses = 0;
-        tiles.forEach(function (t) { t.b.classList.remove('glow'); });
+        stepDone();
         slots.forEach(function (x, n) { x.b.classList.toggle('active', n === i); });
       }
+      // مفيش كلمة مناسبة لشكل من الأشكال: مكان المثال ما يظهرش فاضي
+      slots.forEach(function (x) { if (!x.s.example) x.b.classList.add('no-ex'); });
       wordBox.className = 'slots n' + slots.length;
       setWord(slots.map(function (x) { return x.b; }));
       area.className = 'answers n' + q.options.length;
       tiles = q.options.map(function (o) {
         var b = button('opt ar', o.text, function () {
+          if (tooSoon()) return;
           var x = slots[active];
           if (o.form !== x.s.form) {
             return wrong(b, function () { return tiles.filter(function (t) { return t.o.form === x.s.form; })[0].b; });
@@ -286,16 +309,16 @@
           x.box.textContent = o.text;
           if (x.s.example) {
             x.ex.appendChild(picture(x.s.example.img));
-            x.ex.appendChild(document.createTextNode(x.s.example.w));
+            x.ex.appendChild(document.createTextNode(vowelled(x.s.example.w)));
           }
           b.disabled = true;
           b.classList.add('used');
           left--;
           stepDone();
           if (!left) return solved();
+          focus(slots.map(function (y) { return y.done; }).indexOf(false));
           msg.className = 'msg good';
           msg.textContent = 'صح! كمّلي';
-          focus(slots.map(function (y) { return y.done; }).indexOf(false));
         });
         area.appendChild(b);
         return { o: o, b: b };
@@ -313,6 +336,7 @@
       area.className = 'answers n' + q.options.length;
       var tiles = q.options.map(function (o) {
         var b = button('opt ar', o.text, function () {
+          if (tooSoon()) return;
           if (o.text !== q.answer[placed]) {
             return wrong(b, function () {
               return tiles.filter(function (t) { return !t.b.disabled && t.o.text === q.answer[placed]; })[0].b;
@@ -341,6 +365,7 @@
   }
 
   function finish(n) {
+    hush();
     var row = el('div', 'final-stars');
     for (var i = 0; i < n; i++) row.appendChild(picture('star'));
     show(el('div', 'end-in', [
@@ -349,9 +374,14 @@
       el('p', 'lead', 'كسبتي كل النجوم'),
       row,
       button('big go', 'العبي تاني', play),
-      button('small', 'اختاري حروف تانية', home)
+      button('small', 'اختاري حروف تانية', leave)
     ]), 'end');
   }
+
+  /* ارتفاع الجزء الظاهر فعلًا للمتصفحات القديمة اللي مفيهاش dvh */
+  function fit() { document.documentElement.style.setProperty('--h', window.innerHeight + 'px'); }
+  window.addEventListener('resize', fit);
+  fit();
 
   home();
 })();
