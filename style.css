@@ -80,7 +80,7 @@ h2 { font-size: 21px; font-weight: 700; }
   background: #f4f0fd;
   font-size: 32px;
   line-height: 1;
-  padding: .15em 0 0;
+  padding: 0;
   border: 3px solid transparent;
 }
 .letter[aria-pressed='true'] { background: var(--sun); border-color: #e09d00; }
@@ -175,7 +175,7 @@ h2 { font-size: 21px; font-weight: 700; }
 .n4 { grid-template-columns: repeat(4, 1fr); }
 .opt {
   height: 104px;
-  padding: .24em 0 0;
+  padding: .02em 0 0;
   border-radius: 24px;
   background: #fff;
   border: 3px solid var(--line);
@@ -184,6 +184,7 @@ h2 { font-size: 21px; font-weight: 700; }
   line-height: 1;
 }
 .opt:disabled { cursor: default; }
+.vowel .opt { padding-top: .24em; }
 .pics .opt { padding: 0; height: 27vw; max-height: 170px; min-height: 96px; }
 .pics img { width: 84%; height: 84%; display: block; margin: auto; }
 .opt.right { background: #dff5e6; border-color: #43b36f; }

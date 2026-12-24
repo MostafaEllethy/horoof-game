@@ -65,7 +65,7 @@
   }
 
   /* ---------- الصوت: ملف mp3 لكل كلمة، بيتحمّل وقت السؤال بس ---------- */
-  var VERSION = '2';
+  var VERSION = '3';
   var sound = document.createElement('audio');
   var speakBtn = null;
   sound.preload = 'auto';
